@@ -675,13 +675,36 @@ export class GarminClient {
   async createManualActivity(payload: {
     activityName: string;
     activityTypeKey: string;
-    startTimeInGMT: string;
-    elapsedDurationInSecs: number;
-    distanceInMeters?: number;
+    startTimeLocal: string;
+    duration: number;
+    distance?: number;
+    timezone?: string;
+    privacy?: string;
   }): Promise<unknown> {
-    return this.request(`${ACTIVITY_ENDPOINT}/manual`, {
+    const privacyMap: Record<string, number> = {
+      private: 2,
+      subscribers: 3,
+      public: 4,
+    };
+    const privacyKey = payload.privacy ?? 'private';
+
+    return this.request(ACTIVITY_ENDPOINT, {
       method: 'POST',
-      body: payload,
+      body: {
+        activityName: payload.activityName,
+        activityTypeDTO: { typeKey: payload.activityTypeKey },
+        accessControlRuleDTO: {
+          typeId: privacyMap[privacyKey],
+          typeKey: privacyKey,
+        },
+        timeZoneUnitDTO: { unitKey: payload.timezone ?? 'America/Bogota' },
+        metadataDTO: { autoCalcCalories: true },
+        summaryDTO: {
+          startTimeLocal: payload.startTimeLocal,
+          duration: payload.duration,
+          distance: payload.distance ?? 0,
+        },
+      },
     });
   }
 
@@ -749,5 +772,52 @@ export class GarminClient {
       `${GEAR_UNLINK_ENDPOINT}/${gearUuid}/activity/${activityId}`,
       { method: 'PUT' },
     );
+  }
+
+  async createRunningWorkout(
+    workoutName: string,
+    distanceMeters: number,
+    description?: string,
+  ): Promise<unknown> {
+    return this.request(WORKOUT_ENDPOINT, {
+      method: 'POST',
+      body: {
+        workoutName,
+        description: description ?? null,
+        sportType: { sportTypeId: 1, sportTypeKey: 'running' },
+        workoutSegments: [
+          {
+            segmentOrder: 1,
+            sportType: { sportTypeId: 1, sportTypeKey: 'running' },
+            workoutSteps: [
+              {
+                type: 'ExecutableStepDTO',
+                stepOrder: 1,
+                stepType: { stepTypeId: 3, stepTypeKey: 'interval' },
+                endCondition: { conditionTypeId: 3, conditionTypeKey: 'distance' },
+                preferredEndConditionUnit: { unitKey: 'kilometer' },
+                endConditionValue: distanceMeters,
+                targetType: { workoutTargetTypeId: 1, workoutTargetTypeKey: 'no.target' },
+                targetValueOne: null,
+                targetValueTwo: null,
+              },
+            ],
+          },
+        ],
+      },
+    });
+  }
+
+  async scheduleWorkout(workoutId: number, date: string): Promise<unknown> {
+    return this.request(`${SCHEDULED_WORKOUT_ENDPOINT}/${workoutId}`, {
+      method: 'POST',
+      body: { date },
+    });
+  }
+
+  async deleteWorkout(workoutId: number): Promise<unknown> {
+    return this.request(`${WORKOUT_ENDPOINT}/${workoutId}`, {
+      method: 'DELETE',
+    });
   }
 }

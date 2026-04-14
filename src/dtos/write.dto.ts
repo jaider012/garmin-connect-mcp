@@ -14,19 +14,33 @@ export const setActivityNameSchema = z.object({
 export type CreateManualActivityDto = {
   activityName: string;
   activityTypeKey: string;
-  startTimeInGMT: string;
-  elapsedDurationInSecs: number;
-  distanceInMeters?: number;
+  startTimeLocal: string;
+  duration: number;
+  distance?: number;
+  timezone?: string;
+  privacy?: string;
 };
 
 export const createManualActivitySchema = z.object({
   activityName: z.string().describe('Name for the activity (e.g. "Morning Run")'),
-  activityTypeKey: z.string().describe('Activity type key (e.g. running, cycling, swimming). Use get_activity_types to see all options'),
-  startTimeInGMT: z
+  activityTypeKey: z
     .string()
-    .describe('Start time in ISO 8601 format in GMT (e.g. "2024-01-15T08:30:00.000")'),
-  elapsedDurationInSecs: z.number().positive().describe('Duration in seconds'),
-  distanceInMeters: z.number().min(0).optional().describe('Distance in meters. Optional'),
+    .describe(
+      'Activity type key (e.g. running, cycling, swimming). Use get_activity_types to see all options',
+    ),
+  startTimeLocal: z
+    .string()
+    .describe('Start time in local time, ISO 8601 format (e.g. "2024-01-15T08:30:00.000")'),
+  duration: z.number().positive().describe('Duration in seconds'),
+  distance: z.number().min(0).optional().describe('Distance in meters'),
+  timezone: z
+    .string()
+    .optional()
+    .describe('IANA timezone (e.g. "America/New_York"). Defaults to "America/Bogota"'),
+  privacy: z
+    .enum(['private', 'subscribers', 'public'])
+    .optional()
+    .describe('Activity visibility. Defaults to "private"'),
 });
 
 export type DeleteActivityDto = {
@@ -90,4 +104,34 @@ export type GearActivityDto = {
 export const gearActivitySchema = z.object({
   gearUuid: z.string().uuid().describe('The UUID of the gear item'),
   activityId: z.number().positive().describe('The Garmin activity ID'),
+});
+
+export type CreateRunningWorkoutDto = {
+  workoutName: string;
+  distanceKm: number;
+  description?: string;
+};
+
+export const createRunningWorkoutSchema = z.object({
+  workoutName: z.string().describe('Name for the workout (e.g. "Easy 7km")'),
+  distanceKm: z.number().positive().describe('Distance in kilometers (e.g. 7 for 7km)'),
+  description: z.string().optional().describe('Optional description for the workout'),
+});
+
+export type ScheduleWorkoutDto = {
+  workoutId: number;
+  date: string;
+};
+
+export const scheduleWorkoutSchema = z.object({
+  workoutId: z.number().positive().describe('The workout ID to schedule'),
+  date: dateString.describe('Date to schedule the workout in YYYY-MM-DD format'),
+});
+
+export type DeleteWorkoutDto = {
+  workoutId: number;
+};
+
+export const deleteWorkoutSchema = z.object({
+  workoutId: z.number().positive().describe('The workout ID to delete'),
 });

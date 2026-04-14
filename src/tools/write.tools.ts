@@ -8,6 +8,9 @@ import {
   setHydrationSchema,
   setBloodPressureSchema,
   gearActivitySchema,
+  createRunningWorkoutSchema,
+  scheduleWorkoutSchema,
+  deleteWorkoutSchema,
 } from '../dtos';
 
 export function registerWriteTools(server: McpServer, client: GarminClient): void {
@@ -32,13 +35,15 @@ export function registerWriteTools(server: McpServer, client: GarminClient): voi
         'Create a manual activity entry. Use get_activity_types to find valid activityTypeKey values',
       inputSchema: createManualActivitySchema.shape,
     },
-    async ({ activityName, activityTypeKey, startTimeInGMT, elapsedDurationInSecs, distanceInMeters }) => {
+    async ({ activityName, activityTypeKey, startTimeLocal, duration, distance, timezone, privacy }) => {
       const data = await client.createManualActivity({
         activityName,
         activityTypeKey,
-        startTimeInGMT,
-        elapsedDurationInSecs,
-        distanceInMeters,
+        startTimeLocal,
+        duration,
+        distance,
+        timezone,
+        privacy,
       });
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -126,6 +131,49 @@ export function registerWriteTools(server: McpServer, client: GarminClient): voi
       const data = await client.removeGearFromActivity(gearUuid, activityId);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(data ?? 'Gear unlinked', null, 2) }],
+      };
+    },
+  );
+
+  server.registerTool(
+    'create_running_workout',
+    {
+      description:
+        'Create a running workout with a distance target in km. Returns the workout with its workoutId',
+      inputSchema: createRunningWorkoutSchema.shape,
+    },
+    async ({ workoutName, distanceKm, description }) => {
+      const data = await client.createRunningWorkout(workoutName, distanceKm * 1000, description);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
+      };
+    },
+  );
+
+  server.registerTool(
+    'schedule_workout',
+    {
+      description: 'Schedule an existing workout on a specific date. Use the workoutId from create_running_workout',
+      inputSchema: scheduleWorkoutSchema.shape,
+    },
+    async ({ workoutId, date }) => {
+      const data = await client.scheduleWorkout(workoutId, date);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
+      };
+    },
+  );
+
+  server.registerTool(
+    'delete_workout',
+    {
+      description: 'Delete a workout permanently. This action cannot be undone',
+      inputSchema: deleteWorkoutSchema.shape,
+    },
+    async ({ workoutId }) => {
+      const data = await client.deleteWorkout(workoutId);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(data ?? 'Workout deleted', null, 2) }],
       };
     },
   );
