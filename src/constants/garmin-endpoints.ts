@@ -62,6 +62,14 @@ export const EARNED_BADGES_ENDPOINT = '/badge-service/badge/earned';
 export const WORKOUTS_ENDPOINT = '/workout-service/workouts';
 export const WORKOUT_ENDPOINT = '/workout-service/workout';
 
+export const WORKOUT_STEP_TYPE_IDS = {
+  warmup: 1,
+  cooldown: 2,
+  interval: 3,
+  recovery: 4,
+  rest: 5,
+} as const;
+
 export const ACTIVITY_DETAILS_MAX_CHART_SIZE = 2000;
 export const ACTIVITY_DETAILS_MAX_POLYLINE_SIZE = 4000;
 export const RHR_METRIC_ID = 60;

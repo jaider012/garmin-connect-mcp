@@ -1,4 +1,5 @@
 import { GarminAuth, type RequestOptions } from './garmin-auth';
+import type { WorkoutExecutableStepDto, WorkoutRepeatStepDto } from '../dtos';
 import {
   USER_SUMMARY_ENDPOINT,
   HEART_RATE_ENDPOINT,
@@ -63,6 +64,7 @@ import {
   AVAILABLE_BADGES_ENDPOINT,
   WORKOUTS_ENDPOINT,
   WORKOUT_ENDPOINT,
+  WORKOUT_STEP_TYPE_IDS,
   TRAINING_PLANS_ENDPOINT,
   ADAPTIVE_TRAINING_PLAN_ENDPOINT,
   SCHEDULED_WORKOUT_ENDPOINT,
@@ -802,6 +804,87 @@ export class GarminClient {
                 targetValueTwo: null,
               },
             ],
+          },
+        ],
+      },
+    });
+  }
+
+  async createStructuredWorkout(
+    workoutName: string,
+    sportType: 'running' | 'cardio',
+    steps: (WorkoutExecutableStepDto | WorkoutRepeatStepDto)[],
+    description?: string,
+  ): Promise<unknown> {
+    const sport =
+      sportType === 'cardio'
+        ? { sportTypeId: 6, sportTypeKey: 'cardio_training' }
+        : { sportTypeId: 1, sportTypeKey: 'running' };
+
+    let stepOrder = 0;
+    let childStepId = 0;
+
+    const buildExecutableStep = (step: WorkoutExecutableStepDto, groupId: number | null) => {
+      stepOrder += 1;
+      const hasHrTarget = step.targetType === 'hr_custom';
+      return {
+        type: 'ExecutableStepDTO',
+        stepId: null,
+        stepOrder,
+        stepType: {
+          stepTypeId: WORKOUT_STEP_TYPE_IDS[step.stepType],
+          stepTypeKey: step.stepType,
+        },
+        childStepId: groupId,
+        description: null,
+        endCondition: { conditionTypeId: 2, conditionTypeKey: 'time' },
+        endConditionValue: step.durationSeconds,
+        preferredEndConditionUnit: null,
+        endConditionCompare: null,
+        endConditionZone: null,
+        targetType: hasHrTarget
+          ? { workoutTargetTypeId: 4, workoutTargetTypeKey: 'heart.rate.zone' }
+          : { workoutTargetTypeId: 1, workoutTargetTypeKey: 'no.target' },
+        targetValueOne: hasHrTarget ? (step.hrMin ?? null) : null,
+        targetValueTwo: hasHrTarget ? (step.hrMax ?? null) : null,
+        zoneNumber: null,
+      };
+    };
+
+    const workoutSteps = steps.map((step) => {
+      if (step.type === 'step') return buildExecutableStep(step, null);
+
+      stepOrder += 1;
+      childStepId += 1;
+      const groupId = childStepId;
+      const repeatOrder = stepOrder;
+
+      return {
+        type: 'RepeatGroupDTO',
+        stepId: null,
+        stepOrder: repeatOrder,
+        stepType: { stepTypeId: 6, stepTypeKey: 'repeat' },
+        childStepId: null,
+        numberOfIterations: step.iterations,
+        smartRepeat: false,
+        endCondition: { conditionTypeId: 7, conditionTypeKey: 'iterations' },
+        endConditionValue: step.iterations,
+        workoutSteps: step.steps.map((child) => buildExecutableStep(child, groupId)),
+      };
+    });
+
+    return this.request(WORKOUT_ENDPOINT, {
+      method: 'POST',
+      body: {
+        workoutName,
+        description: description ?? null,
+        sportType: sport,
+        subSportType: null,
+        workoutSegments: [
+          {
+            segmentOrder: 1,
+            sportType: sport,
+            workoutSteps,
           },
         ],
       },

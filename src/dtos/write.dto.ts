@@ -118,6 +118,62 @@ export const createRunningWorkoutSchema = z.object({
   description: z.string().optional().describe('Optional description for the workout'),
 });
 
+export type WorkoutStepTypeDto = 'warmup' | 'interval' | 'recovery' | 'cooldown' | 'rest';
+
+export type WorkoutExecutableStepDto = {
+  type: 'step';
+  stepType: WorkoutStepTypeDto;
+  durationSeconds: number;
+  targetType?: 'hr_custom';
+  hrMin?: number;
+  hrMax?: number;
+};
+
+export type WorkoutRepeatStepDto = {
+  type: 'repeat';
+  iterations: number;
+  steps: WorkoutExecutableStepDto[];
+};
+
+export type CreateStructuredWorkoutDto = {
+  workoutName: string;
+  sportType: 'running' | 'cardio';
+  steps: (WorkoutExecutableStepDto | WorkoutRepeatStepDto)[];
+  description?: string;
+};
+
+const workoutExecutableStepSchema = z.object({
+  type: z.literal('step'),
+  stepType: z
+    .enum(['warmup', 'interval', 'recovery', 'cooldown', 'rest'])
+    .describe('Kind of step within the workout'),
+  durationSeconds: z.number().positive().describe('Step duration in seconds'),
+  targetType: z
+    .literal('hr_custom')
+    .optional()
+    .describe('Set to "hr_custom" to target a custom heart rate range'),
+  hrMin: z.number().positive().optional().describe('Minimum heart rate in bpm for hr_custom'),
+  hrMax: z.number().positive().optional().describe('Maximum heart rate in bpm for hr_custom'),
+});
+
+const workoutRepeatStepSchema = z.object({
+  type: z.literal('repeat'),
+  iterations: z.number().int().positive().describe('How many times the inner steps repeat'),
+  steps: z.array(workoutExecutableStepSchema).min(1).describe('Steps executed on each iteration'),
+});
+
+export const createStructuredWorkoutSchema = z.object({
+  workoutName: z.string().describe('Name for the workout (e.g. "VO2max 4x4")'),
+  sportType: z
+    .enum(['running', 'cardio'])
+    .describe('Sport type of the workout: "running" or "cardio"'),
+  steps: z
+    .array(z.union([workoutExecutableStepSchema, workoutRepeatStepSchema]))
+    .min(1)
+    .describe('Ordered list of steps; repeat blocks contain their own nested steps'),
+  description: z.string().optional().describe('Optional description for the workout'),
+});
+
 export type ScheduleWorkoutDto = {
   workoutId: number;
   date: string;

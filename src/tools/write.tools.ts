@@ -9,6 +9,7 @@ import {
   setBloodPressureSchema,
   gearActivitySchema,
   createRunningWorkoutSchema,
+  createStructuredWorkoutSchema,
   scheduleWorkoutSchema,
   deleteWorkoutSchema,
 } from '../dtos';
@@ -147,6 +148,51 @@ export function registerWriteTools(server: McpServer, client: GarminClient): voi
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
       };
+    },
+  );
+
+  server.registerTool(
+    'create_structured_workout',
+    {
+      description:
+        'Create a structured workout (running or cardio) with warmup, repeat blocks, intervals and custom heart rate zone targets. Returns the created workoutId',
+      inputSchema: createStructuredWorkoutSchema.shape,
+    },
+    async ({ workoutName, sportType, steps, description }) => {
+      try {
+        const data = (await client.createStructuredWorkout(
+          workoutName,
+          sportType,
+          steps,
+          description,
+        )) as { workoutId?: number; workoutName?: string };
+        return {
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify(
+                { workoutId: data?.workoutId, workoutName: data?.workoutName },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      } catch (error: unknown) {
+        const response = (error as { response?: { status?: number; data?: unknown } }).response;
+        if (response?.status && response.status >= 400 && response.status < 500) {
+          return {
+            isError: true,
+            content: [
+              {
+                type: 'text' as const,
+                text: JSON.stringify({ status: response.status, body: response.data }, null, 2),
+              },
+            ],
+          };
+        }
+        throw error;
+      }
     },
   );
 
