@@ -88,6 +88,6 @@ export type GearActivityDto = {
 };
 
 export const gearActivitySchema = z.object({
-  gearUuid: z.string().uuid().describe('The UUID of the gear item'),
+  gearUuid: z.guid().describe('The UUID of the gear item'),
   activityId: z.number().positive().describe('The Garmin activity ID'),
 });

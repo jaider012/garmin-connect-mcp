@@ -196,6 +196,46 @@ This will:
 
 After setup, the MCP server will use the saved tokens automatically — no MFA prompt needed until the tokens expire. When they do, simply run the setup command again.
 
+## Remote deployment (Cloudflare Workers)
+
+Run the server 24/7 on the Cloudflare Workers free plan and use it from Claude as a custom connector. Your Garmin password never leaves your machine: you log in locally once, and only the OAuth tokens are stored in Workers KV. The endpoint is protected with OAuth, gated by an access passphrase that only you know.
+
+1. Install dependencies and log in to Cloudflare:
+
+   ```bash
+   npm install
+   npx wrangler login
+   ```
+
+2. Log in to Garmin locally (handles MFA) so tokens are saved to `~/.garmin-mcp/`:
+
+   ```bash
+   npm run setup
+   ```
+
+3. Set the access passphrase (at least 24 characters, keep it in your password manager):
+
+   ```bash
+   openssl rand -base64 32
+   npx wrangler secret put ACCESS_PASSPHRASE
+   ```
+
+4. Deploy. Wrangler creates the `OAUTH_KV` and `GARMIN_TOKENS` namespaces automatically and writes their IDs into `wrangler.jsonc`:
+
+   ```bash
+   npm run deploy
+   ```
+
+5. Upload your Garmin tokens to KV:
+
+   ```bash
+   npm run tokens:upload
+   ```
+
+6. In Claude, add a custom connector with the URL `https://garmin-connect-mcp.<your-subdomain>.workers.dev/mcp`. When Claude opens the authorization page, enter the passphrase and press Allow.
+
+The Worker refreshes the short-lived OAuth2 token on its own using the long-lived OAuth1 token. If the OAuth1 token ever expires or is revoked, repeat steps 2 and 5.
+
 ## Development
 
 ```bash

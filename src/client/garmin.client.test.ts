@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import dotenv from 'dotenv';
 import { GarminClient } from './garmin.client';
+import { GarminAuth } from './garmin-auth';
+import { FileTokenStore } from './file-token-store';
+import { createSsoTicketProvider } from './garmin-sso';
 
 dotenv.config();
 
@@ -38,7 +41,9 @@ describe('GarminClient (live API)', () => {
   beforeAll(() => {
     expect(email).toBeTruthy();
     expect(password).toBeTruthy();
-    client = new GarminClient(email, password);
+    client = new GarminClient(
+      new GarminAuth({ store: new FileTokenStore(), getLoginTicket: createSsoTicketProvider(email, password) }),
+    );
   });
 
   afterEach(() => sleep(DELAY_MS));
