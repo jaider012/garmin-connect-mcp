@@ -1,5 +1,7 @@
 import readline from 'node:readline';
 import { GarminAuth } from './client';
+import { FileTokenStore } from './client/file-token-store';
+import { createSsoTicketProvider } from './client/garmin-sso';
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stderr });
 
@@ -21,9 +23,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const auth = new GarminAuth(email, password, async () => {
-    console.error('\nMFA code required — check your email or authenticator app');
-    return ask('MFA code: ');
+  const auth = new GarminAuth({
+    store: new FileTokenStore(),
+    getLoginTicket: createSsoTicketProvider(email, password, async () => {
+      console.error('\nMFA code required — check your email or authenticator app');
+      return ask('MFA code: ');
+    }),
   });
 
   try {
