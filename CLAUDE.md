@@ -116,7 +116,7 @@ import { dateParamSchema } from '../dtos';
 | HTTP Client | `axios` + `tough-cookie` |
 | OAuth | `oauth-1.0a` (HMAC-SHA1) |
 | Validacion | `zod` |
-| Transport | stdio |
+| Transport | stdio (local) y Streamable HTTP en Cloudflare Workers (`src/worker.ts`) |
 | Build | `tsup` (ESM, node20 target) |
 | Module Resolution | Bundler (sin extensiones .js en imports) |
 
@@ -131,7 +131,8 @@ Flujo basado en `python-garminconnect` (cyberjunky) via `garth`:
 3. Exchange ticket → OAuth1 token (HMAC-SHA1 signed)
 4. Exchange OAuth1 → OAuth2 token (Bearer)
 5. Auto-refresh OAuth2 en 401 usando OAuth1
-6. Tokens persistidos en `~/.garmin-mcp/` (oauth1_token.json, oauth2_token.json)
+6. Tokens persistidos via `TokenStore`: `FileTokenStore` en `~/.garmin-mcp/` (local) o `KvTokenStore` en Workers KV (remoto)
+7. El Worker no hace login SSO: usa los tokens subidos con `npm run tokens:upload`
 
 ---
 
