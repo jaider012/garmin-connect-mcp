@@ -26,7 +26,7 @@ export type GetGearStatsDto = {
 };
 
 export const getGearStatsSchema = z.object({
-  gearUuid: z.string().uuid().describe('The UUID of the gear item'),
+  gearUuid: z.guid().describe('The UUID of the gear item'),
 });
 
 export type GetWorkoutDto = {
@@ -44,7 +44,7 @@ export type GetGearActivitiesDto = {
 };
 
 export const getGearActivitiesSchema = z.object({
-  gearUuid: z.string().uuid().describe('The UUID of the gear item'),
+  gearUuid: z.guid().describe('The UUID of the gear item'),
   start: z
     .number()
     .min(0)

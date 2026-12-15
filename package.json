@@ -38,7 +38,7 @@
     "axios-cookiejar-support": "^5.0.5",
     "oauth-1.0a": "^2.2.6",
     "tough-cookie": "^5.1.2",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
